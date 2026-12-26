@@ -1,74 +1,85 @@
 # chainshield-fim-phase1
 
-Real-time File Integrity Monitoring (FIM) & cloud security auditing (Phase 1) using SHA-256 hashing, watch-loop inventory diffing, Cloud Run, Firestore, and live dashboard.
+Real-time File Integrity Monitoring (FIM) & cloud security auditing (Phase 1) on Kali Linux using SHA-256 baselines, a companion watch loop (`live_watch.sh`), deduplication, HTTPS (`X-API-Key`) ingestion on Cloud Run (`europe-west1`), Firestore audit storage, and a live dashboard.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    subgraph Host["Monitored Host (Kali / Linux)"]
-        CFG["config.py<br/>Watch Paths & Rules"] -.-> A
-        A["FIM Agent<br/>agent/fim_agent.py<br/>SHA-256 & Diff"]
+    subgraph Host["Monitored Host (Kali Linux)"]
+        A["Core Agent<br/>agent/fim_agent.py<br/>CREATED & MODIFIED"]
+        W["Companion Watcher<br/>live_watch.sh (5s)<br/>DELETED & Dedup"]
+        T[("/tmp State<br/>inventory.json &<br/>sent_state.json")]
+        A --> W
+        W <--> T
     end
 
-    subgraph Cloud["Google Cloud Platform"]
+    subgraph Cloud["Google Cloud Platform (europe-west1)"]
         subgraph Run["Cloud Run (Docker)"]
             B["FastAPI Ingest<br/>api/main.py"]
             S["Validation<br/>api/schemas.py"]
             B --> S
         end
-        DB[("Firestore<br/>Events & Baselines")]
-        DASH["Monitoring Dashboard"]
+        DB[("Firestore<br/>Audit Logs &<br/>Prior Hash Ref")]
+        DASH["Live Dashboard"]
     end
 
-    A -->|"HTTPS JSON Events"| B
-    S -->|"Persist Audit Log"| DB
+    W -->|"HTTPS JSON (X-API-Key)"| B
+    S -->|"HTTP 201 / Audit Log"| DB
     DB -->|"Query / Stream"| DASH
 
     style Host fill:#111827,stroke:#38bdf8,stroke-width:1.5px,color:#f9fafb
     style Run fill:#0f172a,stroke:#22c55e,stroke-width:1.5px,color:#f9fafb
     style Cloud fill:#090d16,stroke:#64748b,stroke-dasharray: 4 4,color:#e2e8f0
-```
-
-## Project Structure
-
-```text
+Project Structure
 chainshield-fim-phase1/
-├── agent/
-│   ├── config.py          # Watch paths, polling interval, and agent settings
-│   └── fim_agent.py       # Inventory scanner, SHA-256 hashing, and diff loop
-├── api/
-│   ├── Dockerfile         # Container build definition for Cloud Run
-│   ├── main.py            # FastAPI ingestion endpoints
-│   ├── requirements.txt   # Python dependencies
-│   └── schemas.py         # Pydantic request/event validation models
-└── README.md
-```
+Copy path
+agent/
+Copy path
+config.py
+ Watch paths, polling interval, and agent settings
+Copy path
+fim_agent.py
+ Core agent for CREATED/MODIFIED & SHA-256 checks
+Copy path
+api/
+Copy path
+Dockerfile
+ Container build definition for Cloud Run
+Copy path
+main.py
+ FastAPI ingestion endpoints
+Copy path
+requirements.txt
+ Python dependencies
+Copy path
+schemas.py
+ Pydantic request/event validation models
+Copy path
+live_watch.sh
+ 5s watch loop, inventory diffing, dedup & HTTPS sender
+Copy path
+README.md
+Copy path
 
-## Quick Start
+Local runtime snapshots used during execution (ephemeral, never commit): /tmp/chainshield_inventory.json (last-known hashes for old_hash on deletions) and /tmp/chainshield_sent_state.json (dedup state keyed by path, event, and hash).
 
-### 1. Run API Locally
-```bash
+Quick Start
+1. Run Agent & Watch Loop (Kali Linux)
+chmod +x live_watch.sh
+./live_watch.sh
+2. Run API Locally
 cd api
 pip install -r requirements.txt
 uvicorn main:app --reload --port 8080
-```
-
-### 2. Run with Docker
-```bash
+3. Run with Docker
 docker build -t chainshield-api ./api
 docker run -p 8080:8080 chainshield-api
-```
-
-### 3. Deploy to Cloud Run
-```bash
+4. Deploy to Cloud Run
 gcloud run deploy chainshield-api \
   --source ./api \
-  --region me-central1 \
-  --allow-unauthenticated
-```
-
-## Phase 1 Scope & Next Steps
-
-- **Implemented:** SHA-256 file inventory diffing in `agent/`, FastAPI ingestion contract and containerization in `api/`, and architecture documentation.
-- **Planned (Phase 2):** Firestore persistence wiring, IAM/service-account auth on ingestion endpoints, severity rule engine, and live dashboard integration.
+  --region europe-west1 \
+  --set-env-vars="API_KEY_REQUIRED=true"
+Phase 1 Scope & Next Steps
+Implemented: SHA-256 baseline monitoring (CREATED, MODIFIED via fim_agent.py; DELETED via live_watch.sh + /tmp inventory snapshot), deduplication keyed by path/event/hash, FastAPI ingestion/containerization, and HTTPS (X-API-Key, HTTP 201) streaming to Cloud Run (https://chainshield-api-17027120834.europe-west1.run.app/) with Firestore persistence (retaining prior hash references) and live dashboard visibility.
+Planned (Phase 2): Native delete, rename, and move detection inside the core agent; smarter deduplication for delete-and-recreate flows with identical names; side-by-side hash diff in the dashboard; stricter IAM and secret-rotation controls.
