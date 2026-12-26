@@ -31,55 +31,56 @@ flowchart LR
     style Host fill:#111827,stroke:#38bdf8,stroke-width:1.5px,color:#f9fafb
     style Run fill:#0f172a,stroke:#22c55e,stroke-width:1.5px,color:#f9fafb
     style Cloud fill:#090d16,stroke:#64748b,stroke-dasharray: 4 4,color:#e2e8f0
-Project Structure
+```
+
+## Project Structure
+
+```text
 chainshield-fim-phase1/
-Copy path
-agent/
-Copy path
-config.py
- Watch paths, polling interval, and agent settings
-Copy path
-fim_agent.py
- Core agent for CREATED/MODIFIED & SHA-256 checks
-Copy path
-api/
-Copy path
-Dockerfile
- Container build definition for Cloud Run
-Copy path
-main.py
- FastAPI ingestion endpoints
-Copy path
-requirements.txt
- Python dependencies
-Copy path
-schemas.py
- Pydantic request/event validation models
-Copy path
-live_watch.sh
- 5s watch loop, inventory diffing, dedup & HTTPS sender
-Copy path
-README.md
-Copy path
+├── agent/
+│   ├── config.py                  # Watch paths, polling interval, and agent settings
+│   └── fim_agent.py               # Core agent for CREATED/MODIFIED & SHA-256 checks
+├── api/
+│   ├── Dockerfile                 # Container build definition for Cloud Run
+│   ├── main.py                    # FastAPI ingestion endpoints
+│   ├── requirements.txt           # Python dependencies
+│   └── schemas.py                 # Pydantic request/event validation models
+├── live_watch.sh                  # 5s watch loop, inventory diffing, dedup & HTTPS sender
+└── README.md
+```
 
-Local runtime snapshots used during execution (ephemeral, never commit): /tmp/chainshield_inventory.json (last-known hashes for old_hash on deletions) and /tmp/chainshield_sent_state.json (dedup state keyed by path, event, and hash).
+Local runtime snapshots used during execution (ephemeral, never commit): `/tmp/chainshield_inventory.json` (last-known hashes for `old_hash` on deletions) and `/tmp/chainshield_sent_state.json` (dedup state keyed by path, event, and hash).
 
-Quick Start
-1. Run Agent & Watch Loop (Kali Linux)
+## Quick Start
+
+### 1. Run Agent & Watch Loop (Kali Linux)
+```bash
 chmod +x live_watch.sh
 ./live_watch.sh
-2. Run API Locally
+```
+
+### 2. Run API Locally
+```bash
 cd api
 pip install -r requirements.txt
 uvicorn main:app --reload --port 8080
-3. Run with Docker
+```
+
+### 3. Run with Docker
+```bash
 docker build -t chainshield-api ./api
 docker run -p 8080:8080 chainshield-api
-4. Deploy to Cloud Run
+```
+
+### 4. Deploy to Cloud Run
+```bash
 gcloud run deploy chainshield-api \
   --source ./api \
   --region europe-west1 \
   --set-env-vars="API_KEY_REQUIRED=true"
-Phase 1 Scope & Next Steps
-Implemented: SHA-256 baseline monitoring (CREATED, MODIFIED via fim_agent.py; DELETED via live_watch.sh + /tmp inventory snapshot), deduplication keyed by path/event/hash, FastAPI ingestion/containerization, and HTTPS (X-API-Key, HTTP 201) streaming to Cloud Run (https://chainshield-api-17027120834.europe-west1.run.app/) with Firestore persistence (retaining prior hash references) and live dashboard visibility.
-Planned (Phase 2): Native delete, rename, and move detection inside the core agent; smarter deduplication for delete-and-recreate flows with identical names; side-by-side hash diff in the dashboard; stricter IAM and secret-rotation controls.
+```
+
+## Phase 1 Scope & Next Steps
+
+- **Implemented:** SHA-256 baseline monitoring (`CREATED`, `MODIFIED` via `fim_agent.py`; `DELETED` via `live_watch.sh` + `/tmp` inventory snapshot), deduplication keyed by path/event/hash, FastAPI ingestion/containerization, and HTTPS (`X-API-Key`, `HTTP 201`) streaming to Cloud Run (`https://chainshield-api-17027120834.europe-west1.run.app/`) with Firestore persistence (retaining prior hash references) and live dashboard visibility.
+- **Planned (Phase 2):** Native delete, rename, and move detection inside the core agent; smarter deduplication for delete-and-recreate flows with identical names; side-by-side hash diff in the dashboard; stricter IAM and secret-rotation controls.
