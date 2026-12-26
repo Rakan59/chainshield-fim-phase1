@@ -1,5 +1,6 @@
 # chainshield-fim-phase1
-Real-time File Integrity Monitoring (FIM) &amp; cloud security auditing (Phase 1) using SHA-256 hashing, watch-loop inventory diffing, Cloud Run, Firestore, and live dashboard.
+
+Real-time File Integrity Monitoring (FIM) & cloud security auditing (Phase 1) using SHA-256 hashing, watch-loop inventory diffing, Cloud Run, Firestore, and live dashboard.
 
 ## Architecture
 
@@ -42,25 +43,32 @@ chainshield-fim-phase1/
 │   ├── requirements.txt   # Python dependencies
 │   └── schemas.py         # Pydantic request/event validation models
 └── README.md
+```
 
-Quick Start
-1. Run API Locally
+## Quick Start
+
+### 1. Run API Locally
+```bash
 cd api
 pip install -r requirements.txt
 uvicorn main:app --reload --port 8080
+```
 
-2. Run with Docker
+### 2. Run with Docker
+```bash
 docker build -t chainshield-api ./api
 docker run -p 8080:8080 chainshield-api
+```
 
-3. Deploy to Cloud Run
+### 3. Deploy to Cloud Run
+```bash
 gcloud run deploy chainshield-api \
   --source ./api \
   --region me-central1 \
   --allow-unauthenticated
+```
 
-Phase 1 Scope & Next Steps
-Implemented: SHA-256 file inventory diffing in agent/, FastAPI ingestion contract and containerization in api/, and architecture documentation.
-Planned (Phase 2): Firestore persistence wiring, IAM/service-account auth on ingestion endpoints, severity rule engine, and live dashboard integration.
+## Phase 1 Scope & Next Steps
 
-
+- **Implemented:** SHA-256 file inventory diffing in `agent/`, FastAPI ingestion contract and containerization in `api/`, and architecture documentation.
+- **Planned (Phase 2):** Firestore persistence wiring, IAM/service-account auth on ingestion endpoints, severity rule engine, and live dashboard integration.
