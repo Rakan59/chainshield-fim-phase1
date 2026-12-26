@@ -29,3 +29,38 @@ flowchart LR
     style Cloud fill:#090d16,stroke:#64748b,stroke-dasharray: 4 4,color:#e2e8f0
 ```
 
+## Project Structure
+
+```text
+chainshield-fim-phase1/
+├── agent/
+│   ├── config.py          # Watch paths, polling interval, and agent settings
+│   └── fim_agent.py       # Inventory scanner, SHA-256 hashing, and diff loop
+├── api/
+│   ├── Dockerfile         # Container build definition for Cloud Run
+│   ├── main.py            # FastAPI ingestion endpoints
+│   ├── requirements.txt   # Python dependencies
+│   └── schemas.py         # Pydantic request/event validation models
+└── README.md
+
+Quick Start
+1. Run API Locally
+cd api
+pip install -r requirements.txt
+uvicorn main:app --reload --port 8080
+
+2. Run with Docker
+docker build -t chainshield-api ./api
+docker run -p 8080:8080 chainshield-api
+
+3. Deploy to Cloud Run
+gcloud run deploy chainshield-api \
+  --source ./api \
+  --region me-central1 \
+  --allow-unauthenticated
+
+Phase 1 Scope & Next Steps
+Implemented: SHA-256 file inventory diffing in agent/, FastAPI ingestion contract and containerization in api/, and architecture documentation.
+Planned (Phase 2): Firestore persistence wiring, IAM/service-account auth on ingestion endpoints, severity rule engine, and live dashboard integration.
+
+
